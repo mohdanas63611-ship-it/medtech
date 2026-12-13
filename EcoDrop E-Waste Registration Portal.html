@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoDrop | Responsible E-Waste Drop-Off Portal</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        emerald: {
+                            850: '#064e3b',
+                            950: '#022c22',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-stone-50 text-stone-800 font-sans antialiased min-h-screen flex flex-col selection:bg-emerald-200 selection:text-emerald-950">
+
+    <!-- Toast Notification Container (Replaces alert) -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+    <!-- Header Section -->
+    <header class="bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-900 text-white shadow-lg relative overflow-hidden">
+        <!-- Subtle decorative background pattern -->
+        <div class="absolute inset-0 opacity-10 pointer-events-none">
+            <svg class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <pattern id="leaf-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                        <path d="M 40 0 L 0 0 0 40" fill="none" stroke="currentColor" stroke-width="1"/>
+                    </pattern>
+                </defs>
+                <rect width="100%" height="100%" fill="url(#leaf-grid)" />
+            </svg>
+        </div>
+
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 relative z-10">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-emerald-800/70 pb-6 mb-6">
+                <div class="flex items-center gap-3">
+                    <div class="bg-emerald-500/20 border border-emerald-400/30 p-2.5 rounded-2xl text-emerald-300">
+                        <i data-lucide="recycle" class="w-7 h-7"></i>
+                    </div>
+                    <div>
+                        <span class="text-xs font-semibold uppercase tracking-wider text-emerald-300 block">Certified Circular Initiative</span>
+                        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">EcoDrop E-Waste Portal</h1>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 bg-emerald-950/60 border border-emerald-700/50 rounded-full px-4 py-1.5 text-xs sm:text-sm text-emerald-200 self-start sm:self-auto">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span>Zero-Landfill Certified Recycling</span>
+                </div>
+            </div>
+
+            <div class="max-w-3xl">
+                <p class="text-emerald-100/90 text-sm sm:text-base leading-relaxed">
+                    Every year, millions of tons of electronic waste end up in landfills, leaching toxic heavy metals into our soil and water. Register your discarded electronics below to receive an instant drop-off pass—ensuring safe data destruction, precious metal recovery, and a cleaner planet.
+                </p>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+        
+        <!-- Navigation Tabs -->
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
+            <div class="inline-flex p-1.5 bg-stone-200/80 rounded-2xl w-full sm:w-auto">
+                <button id="tab-btn-register" onclick="switchTab('register')" class="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 bg-white text-emerald-900 shadow-sm">
+                    <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+                    <span>Register Drop-Off</span>
+                </button>
+                <button id="tab-btn-history" onclick="switchTab('history')" class="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium text-stone-600 hover:text-stone-900 transition-all duration-200">
+                    <i data-lucide="history" class="w-4 h-4"></i>
+                    <span>Recent Drop-Offs</span>
+                    <span id="log-count-badge" class="ml-1 bg-emerald-100 text-emerald-800 text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+                </button>
+            </div>
+
+            <!-- Quick Impact Pill -->
+            <div class="hidden md:flex items-center gap-2 text-xs text-stone-500 bg-white px-4 py-2 rounded-full border border-stone-200/80 shadow-sm">
+                <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600"></i>
+                <span>100% R2 & ISO 14001 Compliant Processing</span>
+            </div>
+        </div>
+
+        <!-- TAB 1: Registration Form & Digital Receipt -->
+        <div id="view-register" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            
+            <!-- Left/Main Column: Registration Form -->
+            <div id="form-column" class="lg:col-span-7 bg-white rounded-3xl shadow-sm border border-stone-200/90 p-6 sm:p-8">
+                <div class="mb-6">
+                    <h2 class="text-xl font-bold text-stone-900">Drop-Off Registration Details</h2>
+                    <p class="text-sm text-stone-500 mt-1">Fill out your contact info and e-waste inventory to generate a drop-off ticket.</p>
+                </div>
+
+                <form id="ewaste-form" novalidate class="space-y-6">
+                    <!-- Contact Details Grid -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <!-- Full Name -->
+                        <div>
+                            <label for="fullName" class="block text-sm font-semibold text-stone-700 mb-1.5">
+                                Full Name <span class="text-rose-500">*</span>
+                            </label>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-400">
+                                    <i data-lucide="user" class="w-4 h-4"></i>
+                                </div>
+                                <input type="text" id="fullName" name="fullName" placeholder="e.g., Aarav Sharma" required
+                                    class="w-full pl-10 pr-4 py-3 bg-stone-50 border border-stone-300 rounded-xl text-sm text-stone-900 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 transition-colors">
+                            </div>
+                            <p id="error-fullName" class="hidden mt-1.5 text-xs text-rose-600 font-medium flex items-center gap-1">
+                                <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>
+                                <span>Please enter your full name (at least 2 characters).</span>
+                            </p>
+                        </div>
+
+                        <!-- Mobile Number -->
+                        <div>
+                            <label for="mobileNumber" class="block text-sm font-semibold text-stone-700 mb-1.5">
+                                Mobile Number <span class="text-rose-500">*</span>
+                            </label>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-400">
+                                    <i data-lucide="phone" class="w-4 h-4"></i>
+                                </div>
+                                <input type="tel" id="mobileNumber" name="mobileNumber" maxlength="10" placeholder="10-digit mobile number" required
+                                    class="w-full pl-10 pr-4 py-3 bg-stone-50 border border-stone-300 rounded-xl text-sm text-stone-900 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 transition-colors">
+                            </div>
+                            <p id="error-mobileNumber" class="hidden mt-1.5 text-xs text-rose-600 font-medium flex items-center gap-1">
+                                <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>
+                                <span>Please enter a valid 10-digit mobile number.</span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- E-Waste Category Pills (Multi-select) -->
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="block text-sm font-semibold text-stone-700">
+                                E-Waste Categories <span class="text-rose-500">*</span>
+                            </label>
+                            <span class="text-xs text-stone-400">Select one or more</span>
+                        </div>
+                        
+                        <div id="category-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <!-- Category 1 -->
+                            <label class="cursor-pointer group">
+                                <input type="checkbox" name="category" value="Smartphones & Tablets" class="peer sr-only">
+                                <div class="flex items-center gap-3 p-3 rounded-xl border border-stone-200 bg-stone-50/70 text-stone-700 peer-checked:bg-emerald-50 peer-checked:border-emerald-600 peer-checked:text-emerald-950 transition-all hover:border-emerald-400">
+                                    <div class="p-2 rounded-lg bg-white border border-stone-200 text-stone-500 group-hover:text-emerald-600 peer-checked:text-emerald-700">
+                                        <i data-lucide="smartphone" class="w-4 h-4"></i>
+                                    </div>
+                                    <span class="text-sm font-medium">Smartphones & Tablets</span>
+                                </div>
+                            </label>
+
+                            <!-- Category 2 -->
+                            <label class="cursor-pointer group">
+                                <input type="checkbox" name="category" value="Laptops & Computers" class="peer sr-only">
+                                <div class="flex items-center gap-3 p-3 rounded-xl border border-stone-200 bg-stone-50/70 text-stone-700 peer-checked:bg-emerald-50 peer-checked:border-emerald-600 peer-checked:text-emerald-950 transition-all hover:border-emerald-400">
+                                    <div class="p-2 rounded-lg bg-white border border-stone-200 text-stone-500 group-hover:text-emerald-600">
+                                        <i data-lucide="laptop" class="w-4 h-4"></i>
+                                    </div>
+                                    <span class="text-sm font-medium">Laptops & Computers</span>
+                                </div>
+                            </label>
+
+                            <!-- Category 3 -->
+                            <label class="cursor-pointer group">
+                                <input type="checkbox" name="category" value="Batteries & Chargers" class="peer sr-only">
+                                <div class="flex items-center gap-3 p-3 rounded-xl border border-stone-200 bg-stone-50/70 text-stone-700 peer-checked:bg-emerald-50 peer-checked:border-emerald-600 peer-checked:text-emerald-950 transition-all hover:border-emerald-400">
+                                    <div class="p-2 rounded-lg bg-white border border-stone-200 text-stone-500 group-hover:text-emerald-600">
+                                        <i data-lucide="battery-charging" class="w-4 h-4"></i>
+                                    </div>
+                                    <span class="text-sm font-medium">Batteries & Chargers</span>
+                                </div>
+                            </label>
+
+                            <!-- Category 4 -->
+                            <label class="cursor-pointer group">
+                                <input type="checkbox" name="category" value="Home Appliances" class="peer sr-only">
+                                <div class="flex items-center gap-3 p-3 rounded-xl border border-stone-200 bg-stone-50/70 text-stone-700 peer-checked:bg-emerald-50 peer-checked:border-emerald-600 peer-checked:text-emerald-950 transition-all hover:border-emerald-400">
+                                    <div class="p-2 rounded-lg bg-white border border-stone-200 text-stone-500 group-hover:text-emerald-600">
+                                        <i data-lucide="tv" class="w-4 h-4"></i>
+                                    </div>
+                                    <span class="text-sm font-medium">Home Appliances</span>
+                                </div>
+                            </label>
+
+                            <!-- Category 5 -->
+                            <label class="cursor-pointer group">
+                                <input type="checkbox" name="category" value="Cables & Accessories" class="peer sr-only">
+                                <div class="flex items-center gap-3 p-3 rounded-xl border border-stone-200 bg-stone-50/70 text-stone-700 peer-checked:bg-emerald-50 peer-checked:border-emerald-600 peer-checked:text-emerald-950 transition-all hover:border-emerald-400">
+                                    <div class="p-2 rounded-lg bg-white border border-stone-200 text-stone-500 group-hover:text-emerald-600">
+                                        <i data-lucide="cable" class="w-4 h-4"></i>
+                                    </div>
+                                    <span class="text-sm font-medium">Cables & Accessories</span>
+                                </div>
+                            </label>
+
+                            <!-- Category 6 -->
+                            <label class="cursor-pointer group">
+                                <input type="checkbox" name="category" value="Other Electronics" class="peer sr-only">
+                                <div class="flex items-center gap-3 p-3 rounded-xl border border-stone-200 bg-stone-50/70 text-stone-700 peer-checked:bg-emerald-50 peer-checked:border-emerald-600 peer-checked:text-emerald-950 transition-all hover:border-emerald-400">
+                                    <div class="p-2 rounded-lg bg-white border border-stone-200 text-stone-500 group-hover:text-emerald-600">
+                                        <i data-lucide="cpu" class="w-4 h-4"></i>
+                                    </div>
+                                    <span class="text-sm font-medium">Other</span>
+                                </div>
+                            </label>
+                        </div>
+                        <p id="error-category" class="hidden mt-1.5 text-xs text-rose-600 font-medium flex items-center gap-1">
+                            <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>
+                            <span>Please select at least one e-waste category.</span>
+                        </p>
+                    </div>
+
+                    <!-- Item Description & Estimated Quantity/Weight -->
+                    <div class="space-y-4">
+                        <div>
+                            <label for="itemDescription" class="block text-sm font-semibold text-stone-700 mb-1.5">
+                                Item Description & Condition <span class="text-rose-500">*</span>
+                            </label>
+                            <textarea id="itemDescription" name="itemDescription" rows="3" required
+                                placeholder="List specific items (e.g., 1 old Dell laptop with broken screen, 2 dead Li-ion phone batteries, tangled HDMI/USB cables)..."
+                                class="w-full p-3.5 bg-stone-50 border border-stone-300 rounded-xl text-sm text-stone-900 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 transition-colors"></textarea>
+                            <p id="error-itemDescription" class="hidden mt-1.5 text-xs text-rose-600 font-medium flex items-center gap-1">
+                                <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>
+                                <span>Please provide details about the items you are dropping off.</span>
+                            </p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="itemQuantity" class="block text-sm font-semibold text-stone-700 mb-1.5">
+                                    Estimated Quantity / Items <span class="text-rose-500">*</span>
+                                </label>
+                                <input type="text" id="itemQuantity" name="itemQuantity" placeholder="e.g., 4 items / 1 box" required
+                                    class="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-sm text-stone-900 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 transition-colors">
+                                <p id="error-itemQuantity" class="hidden mt-1 text-xs text-rose-600 font-medium">Required field.</p>
+                            </div>
+                            <div>
+                                <label for="estWeight" class="block text-sm font-semibold text-stone-700 mb-1.5">
+                                    Approx. Weight (kg) <span class="text-stone-400 font-normal">(Optional)</span>
+                                </label>
+                                <input type="number" step="0.1" min="0.1" id="estWeight" name="estWeight" placeholder="e.g., 2.5"
+                                    class="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-sm text-stone-900 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 transition-colors">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Optional Drop-Off Center & Date -->
+                    <div class="pt-2 border-t border-stone-100">
+                        <span class="block text-xs font-semibold uppercase tracking-wider text-stone-400 mb-3">Drop-Off Preferences (Optional)</span>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="dropoffCenter" class="block text-sm font-medium text-stone-700 mb-1.5">Preferred Drop-Off Hub</label>
+                                <select id="dropoffCenter" name="dropoffCenter"
+                                    class="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600">
+                                    <option value="GreenTech Central Hub - Indiranagar">GreenTech Central Hub - Indiranagar</option>
+                                    <option value="EcoPark Collection Kiosk - Koramangala">EcoPark Collection Kiosk - Koramangala</option>
+                                    <option value="North Metro Recycling Point - Hebbal">North Metro Recycling Point - Hebbal</option>
+                                    <option value="Whitefield Tech-Park Drop Zone">Whitefield Tech-Park Drop Zone</option>
+                                    <option value="Any Nearest Partner Kiosk">Any Nearest Partner Kiosk</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="dropoffDate" class="block text-sm font-medium text-stone-700 mb-1.5">Planned Drop-Off Date</label>
+                                <input type="date" id="dropoffDate" name="dropoffDate"
+                                    class="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Submit Action -->
+                    <div class="pt-2">
+                        <button type="submit"
+                            class="w-full py-3.5 px-6 bg-emerald-800 hover:bg-emerald-900 active:scale-[0.99] text-white font-semibold rounded-xl shadow-md shadow-emerald-900/15 transition-all flex items-center justify-center gap-2 text-base">
+                            <i data-lucide="ticket" class="w-5 h-5"></i>
+                            <span>Generate Drop-Off Pass</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Right Column: Digital Receipt / Ticket Preview -->
+            <div class="lg:col-span-5">
+                <!-- Placeholder State before Submission -->
+                <div id="receipt-placeholder" class="bg-emerald-950/5 border-2 border-dashed border-emerald-800/20 rounded-3xl p-8 text-center flex flex-col items-center justify-center min-h-[380px]">
+                    <div class="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center mb-4">
+                        <i data-lucide="qr-code" class="w-8 h-8"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-stone-800">Digital Drop-Off Pass</h3>
+                    <p class="text-sm text-stone-500 mt-2 max-w-xs leading-relaxed">
+                        Complete the form to generate your unique tracking receipt. Present this pass at any drop-off kiosk for instant express handover.
+                    </p>
+                    <div class="mt-6 flex items-center gap-4 text-xs text-stone-500">
+                        <span class="flex items-center gap-1"><i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600"></i> Instant ID</span>
+                        <span class="flex items-center gap-1"><i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600"></i> Print Ready</span>
+                    </div>
+                </div>
+
+                <!-- Active Digital Receipt Card (Hidden initially) -->
+                <div id="receipt-card" class="hidden bg-white rounded-3xl shadow-xl shadow-emerald-950/10 border border-emerald-200 overflow-hidden transition-all">
+                    <!-- Ticket Top Banner -->
+                    <div class="bg-emerald-900 text-white p-6 relative">
+                        <div class="flex items-center justify-between">
+                            <span class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider bg-emerald-800 text-emerald-200 px-3 py-1 rounded-full border border-emerald-700">
+                                <i data-lucide="check-circle" class="w-3.5 h-3.5 text-emerald-400"></i>
+                                Verified Registration
+                            </span>
+                            <span id="receipt-timestamp" class="text-xs text-emerald-200 font-mono"></span>
+                        </div>
+
+                        <div class="mt-5">
+                            <p class="text-xs text-emerald-300 uppercase tracking-wider">Tracking ID</p>
+                            <div class="flex items-center justify-between mt-1">
+                                <h3 id="receipt-id" class="text-2xl font-mono font-bold tracking-wider text-white">ECO-000000</h3>
+                                <div class="bg-white/10 p-2 rounded-xl">
+                                    <i data-lucide="qr-code" class="w-7 h-7 text-emerald-200"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Perforated Divider -->
+                    <div class="relative flex items-center justify-between bg-stone-50 px-4">
+                        <div class="w-5 h-5 rounded-full bg-stone-50 border border-stone-200 -ml-6"></div>
+                        <div class="border-b-2 border-dashed border-stone-200 w-full"></div>
+                        <div class="w-5 h-5 rounded-full bg-stone-50 border border-stone-200 -mr-6"></div>
+                    </div>
+
+                    <!-- Ticket Body -->
+                    <div id="printable-receipt-body" class="p-6 space-y-4 bg-white">
+                        <div class="grid grid-cols-2 gap-4 pb-4 border-b border-stone-100">
+                            <div>
+                                <span class="text-xs text-stone-400 block">Contributor</span>
+                                <span id="receipt-name" class="text-sm font-bold text-stone-900"></span>
+                            </div>
+                            <div>
+                                <span class="text-xs text-stone-400 block">Mobile Number</span>
+                                <span id="receipt-mobile" class="text-sm font-semibold text-stone-800 font-mono"></span>
+                            </div>
+                        </div>
+
+                        <div class="pb-4 border-b border-stone-100">
+                            <span class="text-xs text-stone-400 block mb-1.5">Registered Categories</span>
+                            <div id="receipt-categories" class="flex flex-wrap gap-1.5"></div>
+                        </div>
+
+                        <div class="pb-4 border-b border-stone-100">
+                            <span class="text-xs text-stone-400 block mb-1">Item Summary & Quantity</span>
+                            <p id="receipt-description" class="text-sm text-stone-700 bg-stone-50 p-3 rounded-xl border border-stone-100"></p>
+                            <div class="flex items-center gap-4 mt-2 text-xs font-medium text-stone-600">
+                                <span id="receipt-quantity"></span>
+                                <span id="receipt-weight"></span>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                            <div class="bg-emerald-50/70 p-3 rounded-xl border border-emerald-100">
+                                <span class="text-emerald-700 font-semibold block">Drop-Off Location</span>
+                                <span id="receipt-center" class="text-stone-700 mt-0.5 block"></span>
+                            </div>
+                            <div class="bg-emerald-50/70 p-3 rounded-xl border border-emerald-100">
+                                <span class="text-emerald-700 font-semibold block">Scheduled Date</span>
+                                <span id="receipt-date" class="text-stone-700 mt-0.5 block"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Ticket Actions -->
+                    <div class="p-4 bg-stone-50 border-t border-stone-200/80 flex flex-wrap gap-2.5">
+                        <button type="button" onclick="copyReceiptText()"
+                            class="flex-1 py-2.5 px-4 bg-white hover:bg-stone-100 text-stone-800 border border-stone-300 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors">
+                            <i data-lucide="copy" class="w-4 h-4 text-emerald-700"></i>
+                            <span>Copy Details</span>
+                        </button>
+                        <button type="button" onclick="printReceipt()"
+                            class="flex-1 py-2.5 px-4 bg-emerald-800 hover:bg-emerald-900 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors">
+                            <i data-lucide="printer" class="w-4 h-4"></i>
+                            <span>Print Pass</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: Recent Drop-Offs / Log -->
+        <div id="view-history" class="hidden space-y-6">
+            <div class="bg-white rounded-3xl shadow-sm border border-stone-200/90 p-6 sm:p-8">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-stone-100">
+                    <div>
+                        <h2 class="text-xl font-bold text-stone-900">Your E-Waste Drop-Off Log</h2>
+                        <p class="text-sm text-stone-500 mt-0.5">Search, review, or remove your submitted drop-off passes stored on this device.</p>
+                    </div>
+
+                    <!-- Search Input -->
+                    <div class="relative w-full sm:w-72">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-400">
+                            <i data-lucide="search" class="w-4 h-4"></i>
+                        </div>
+                        <input type="text" id="log-search" oninput="renderDropoffLogs()" placeholder="Search ID, name, or item..."
+                            class="w-full pl-10 pr-4 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-sm text-stone-900 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600">
+                    </div>
+                </div>
+
+                <!-- Logs List Container -->
+                <div id="logs-list" class="mt-6 space-y-4">
+                    <!-- Populated via JS -->
+                </div>
+
+                <!-- Empty Logs State -->
+                <div id="logs-empty" class="hidden py-12 text-center">
+                    <div class="w-14 h-14 bg-stone-100 text-stone-400 rounded-2xl flex items-center justify-center mx-auto mb-3">
+                        <i data-lucide="inbox" class="w-7 h-7"></i>
+                    </div>
+                    <h3 class="text-base font-semibold text-stone-800">No drop-off records found</h3>
+                    <p class="text-sm text-stone-500 mt-1 max-w-sm mx-auto">Register your first e-waste drop-off to see your digital receipts logged here.</p>
+                    <button onclick="switchTab('register')" class="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-emerald-800 text-white text-sm font-medium rounded-xl hover:bg-emerald-900 transition-colors">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>New Registration</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-stone-200/80 py-6 mt-12">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500">
+            <div class="flex items-center gap-2">
+                <i data-lucide="leaf" class="w-4 h-4 text-emerald-600"></i>
+                <span>EcoDrop E-Waste Management Initiative &bull; Responsible Recycling</span>
+            </div>
+            <div>
+                <span>Data stored locally in your browser for privacy.</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Application Logic -->
+    <script>
+        // Storage Key
+        const STORAGE_KEY = 'ecodrop_ewaste_records_v1';
+        let currentReceipt = null;
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            
+            // Set default date to today
+            const dateInput = document.getElementById('dropoffDate');
+            const today = new Date().toISOString().split('T')[0];
+            dateInput.value = today;
+            dateInput.min = today;
+
+            // Restrict mobile input to digits only
+            const mobileInput = document.getElementById('mobileNumber');
+            mobileInput.addEventListener('input', (e) => {
+                e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10);
+                if (e.target.value.length === 10) {
+                    hideError('mobileNumber');
+                }
+            });
+
+            // Live clear errors on input
+            document.getElementById('fullName').addEventListener('input', () => hideError('fullName'));
+            document.getElementById('itemDescription').addEventListener('input', () => hideError('itemDescription'));
+            document.getElementById('itemQuantity').addEventListener('input', () => hideError('itemQuantity'));
+            document.querySelectorAll('input[name="category"]').forEach(cb => {
+                cb.addEventListener('change', () => hideError('category'));
+            });
+
+            // Form Submission Listener
+            document.getElementById('ewaste-form').addEventListener('submit', handleFormSubmit);
+
+            // Load initial logs count
+            updateLogBadge();
+        });
+
+        // Show custom toast message (No alert())
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const isSuccess = type === 'success';
+            const bgColor = isSuccess ? 'bg-emerald-900 border-emerald-700 text-white' : 'bg-rose-900 border-rose-700 text-white';
+            const iconName = isSuccess ? 'check-circle-2' : 'alert-circle';
+
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl border shadow-lg text-sm font-medium transform transition-all duration-300 translate-y-2 opacity-0 ${bgColor}`;
+            toast.innerHTML = `
+                <i data-lucide="${iconName}" class="w-5 h-5 shrink-0 ${isSuccess ? 'text-emerald-300' : 'text-rose-300'}"></i>
+                <span>${message}</span>
+            `;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            // Animate in
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            // Remove after 3.5 seconds
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // Switch Tabs between Register & History
+        function switchTab(tabName) {
+            const registerView = document.getElementById('view-register');
+            const historyView = document.getElementById('view-history');
+            const btnRegister = document.getElementById('tab-btn-register');
+            const btnHistory = document.getElementById('tab-btn-history');
+
+            if (tabName === 'register') {
+                registerView.classList.remove('hidden');
+                historyView.classList.add('hidden');
+
+                btnRegister.className = 'flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 bg-white text-emerald-900 shadow-sm';
+                btnHistory.className = 'flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium text-stone-600 hover:text-stone-900 transition-all duration-200';
+            } else {
+                registerView.classList.add('hidden');
+                historyView.classList.remove('hidden');
+
+                btnHistory.className = 'flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 bg-white text-emerald-900 shadow-sm';
+                btnRegister.className = 'flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium text-stone-600 hover:text-stone-900 transition-all duration-200';
+                
+                renderDropoffLogs();
+            }
+        }
+
+        // Validation Helpers
+        function showError(fieldId) {
+            const errEl = document.getElementById(`error-${fieldId}`);
+            const inputEl = document.getElementById(fieldId);
+            if (errEl) errEl.classList.remove('hidden');
+            if (inputEl) {
+                inputEl.classList.add('border-rose-500', 'bg-rose-50/30');
+                inputEl.classList.remove('border-stone-300');
+            }
+        }
+
+        function hideError(fieldId) {
+            const errEl = document.getElementById(`error-${fieldId}`);
+            const inputEl = document.getElementById(fieldId);
+            if (errEl) errEl.classList.add('hidden');
+            if (inputEl) {
+                inputEl.classList.remove('border-rose-500', 'bg-rose-50/30');
+                inputEl.classList.add('border-stone-300');
+            }
+        }
+
+        // Generate Unique Tracking ID
+        function generateTrackingId() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 6; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return `ECO-${code}`;
+        }
+
+        // Handle Form Submit
+        function handleFormSubmit(e) {
+            e.preventDefault();
+
+            const fullName = document.getElementById('fullName').value.trim();
+            const mobileNumber = document.getElementById('mobileNumber').value.trim();
+            const selectedCategories = Array.from(document.querySelectorAll('input[name="category"]:checked')).map(cb => cb.value);
+            const itemDescription = document.getElementById('itemDescription').value.trim();
+            const itemQuantity = document.getElementById('itemQuantity').value.trim();
+            const estWeight = document.getElementById('estWeight').value.trim();
+            const dropoffCenter = document.getElementById('dropoffCenter').value;
+            const dropoffDate = document.getElementById('dropoffDate').value;
+
+            let isValid = true;
+
+            if (fullName.length < 2) {
+                showError('fullName');
+                isValid = false;
+            }
+
+            if (!/^\d{10}$/.test(mobileNumber)) {
+                showError('mobileNumber');
+                isValid = false;
+            }
+
+            if (selectedCategories.length === 0) {
+                showError('category');
+                isValid = false;
+            }
+
+            if (itemDescription.length < 3) {
+                showError('itemDescription');
+                isValid = false;
+            }
+
+            if (!itemQuantity) {
+                showError('itemQuantity');
+                isValid = false;
+            }
+
+            if (!isValid) {
+                showToast('Please correct the highlighted fields before submitting.', 'error');
+                return;
+            }
+
+            // Build Record Object
+            const now = new Date();
+            const formattedTimestamp = now.toLocaleString('en-IN', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+
+            const record = {
+                id: generateTrackingId(),
+                timestamp: formattedTimestamp,
+                createdAt: now.getTime(),
+                fullName,
+                mobileNumber,
+                categories: selectedCategories,
+                itemDescription,
+                itemQuantity,
+                estWeight: estWeight ? `${estWeight} kg` : 'Not specified',
+                dropoffCenter,
+                dropoffDate: dropoffDate || 'Flexible / Walk-in'
+            };
+
+            // Save to localStorage
+            saveRecord(record);
+
+            // Display Digital Receipt
+            displayReceipt(record);
+
+            // Reset Form Inputs (Keep date)
+            document.getElementById('ewaste-form').reset();
+            document.getElementById('dropoffDate').value = new Date().toISOString().split('T')[0];
+
+            showToast('Drop-Off Pass generated and saved to your log!');
+        }
+
+        // Display Receipt Card
+        function displayReceipt(record) {
+            currentReceipt = record;
+
+            document.getElementById('receipt-placeholder').classList.add('hidden');
+            const receiptCard = document.getElementById('receipt-card');
+            receiptCard.classList.remove('hidden');
+
+            document.getElementById('receipt-id').textContent = record.id;
+            document.getElementById('receipt-timestamp').textContent = record.timestamp;
+            document.getElementById('receipt-name').textContent = record.fullName;
+            document.getElementById('receipt-mobile').textContent = `+91 ${record.mobileNumber}`;
+            document.getElementById('receipt-description').textContent = record.itemDescription;
+            document.getElementById('receipt-quantity').textContent = `Qty: ${record.itemQuantity}`;
+            document.getElementById('receipt-weight').textContent = `• Est. Weight: ${record.estWeight}`;
+            document.getElementById('receipt-center').textContent = record.dropoffCenter;
+            document.getElementById('receipt-date').textContent = record.dropoffDate;
+
+            const catContainer = document.getElementById('receipt-categories');
+            catContainer.innerHTML = record.categories.map(cat => `
+                <span class="px-2.5 py-1 bg-emerald-100 text-emerald-900 text-xs font-semibold rounded-lg">
+                    ${escapeHTML(cat)}
+                </span>
+            `).join('');
+
+            // Smooth scroll on mobile to receipt
+            if (window.innerWidth < 1024) {
+                receiptCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        }
+
+        // Copy Receipt Summary to Clipboard
+        function copyReceiptText() {
+            if (!currentReceipt) return;
+
+            const textSummary = [
+                `=== ECODROP E-WASTE PASS ===`,
+                `Tracking ID: ${currentReceipt.id}`,
+                `Generated: ${currentReceipt.timestamp}`,
+                `Contributor: ${currentReceipt.fullName} (${currentReceipt.mobileNumber})`,
+                `Categories: ${currentReceipt.categories.join(', ')}`,
+                `Items: ${currentReceipt.itemDescription}`,
+                `Quantity: ${currentReceipt.itemQuantity} | Weight: ${currentReceipt.estWeight}`,
+                `Drop-Off Hub: ${currentReceipt.dropoffCenter}`,
+                `Planned Date: ${currentReceipt.dropoffDate}`,
+                `============================`
+            ].join('\n');
+
+            // Reliable iFrame-safe clipboard copy
+            const textArea = document.createElement('textarea');
+            textArea.value = textSummary;
+            textArea.style.position = 'fixed';
+            textArea.style.left = '-9999px';
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Drop-off pass copied to clipboard!');
+            } catch (err) {
+                showToast('Unable to copy text automatically.', 'error');
+            }
+            document.body.removeChild(textArea);
+        }
+
+        // Print Receipt Window
+        function printReceipt() {
+            if (!currentReceipt) return;
+
+            const printWin = window.open('', '_blank', 'width=600,height=700');
+            if (!printWin) {
+                showToast('Please allow pop-ups to print the pass.', 'error');
+                return;
+            }
+
+            printWin.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>EcoDrop Pass - ${currentReceipt.id}</title>
+                    <style>
+                        body { font-family: 'Inter', -apple-system, sans-serif; padding: 32px; color: #1c1917; max-width: 480px; margin: auto; }
+                        .ticket { border: 2px solid #064e3b; border-radius: 16px; overflow: hidden; }
+                        .header { background: #064e3b; color: white; padding: 20px; }
+                        .header h1 { margin: 4px 0 0; font-size: 24px; letter-spacing: 1px; font-family: monospace; }
+                        .header small { text-transform: uppercase; font-size: 11px; color: #a7f3d0; letter-spacing: 1px; }
+                        .body { padding: 20px; }
+                        .row { margin-bottom: 14px; border-bottom: 1px solid #e7e5e4; padding-bottom: 10px; }
+                        .label { font-size: 11px; color: #78716c; text-transform: uppercase; display: block; margin-bottom: 3px; }
+                        .val { font-size: 14px; font-weight: 600; }
+                        .pill { display: inline-block; background: #d1fae5; color: #065f46; padding: 3px 8px; border-radius: 6px; font-size: 12px; margin: 2px 4px 2px 0; font-weight: 600; }
+                        .footer { text-align: center; font-size: 11px; color: #78716c; padding: 12px; background: #fafaf9; }
+                    </style>
+                </head>
+                <body>
+                    <div class="ticket">
+                        <div class="header">
+                            <small>EcoDrop Certified E-Waste Pass</small>
+                            <h1>${currentReceipt.id}</h1>
+                            <div style="font-size:12px; margin-top:6px; color:#d1fae5;">Issued: ${currentReceipt.timestamp}</div>
+                        </div>
+                        <div class="body">
+                            <div class="row">
+                                <span class="label">Contributor Name & Mobile</span>
+                                <span class="val">${escapeHTML(currentReceipt.fullName)} &bull; +91 ${escapeHTML(currentReceipt.mobileNumber)}</span>
+                            </div>
+                            <div class="row">
+                                <span class="label">Categories</span>
+                                <div>${currentReceipt.categories.map(c => `<span class="pill">${escapeHTML(c)}</span>`).join('')}</div>
+                            </div>
+                            <div class="row">
+                                <span class="label">E-Waste Item Details</span>
+                                <span class="val" style="font-weight:400;">${escapeHTML(currentReceipt.itemDescription)}</span>
+                                <div style="font-size:12px; margin-top:6px; color:#44403c;">Quantity: ${escapeHTML(currentReceipt.itemQuantity)} | Weight: ${escapeHTML(currentReceipt.estWeight)}</div>
+                            </div>
+                            <div class="row" style="border:none; margin-bottom:0; padding-bottom:0;">
+                                <span class="label">Drop-Off Location & Date</span>
+                                <span class="val">${escapeHTML(currentReceipt.dropoffCenter)}</span>
+                                <div style="font-size:12px; color:#065f46; margin-top:2px;">Date: ${escapeHTML(currentReceipt.dropoffDate)}</div>
+                            </div>
+                        </div>
+                        <div class="footer">Present this pass at the collection counter. Thank you for recycling responsibly!</div>
+                    </div>
+                    <script>window.onload = () => { window.print(); window.close(); };<\/script>
+                </body>
+                </html>
+            `);
+            printWin.document.close();
+        }
+
+        // LocalStorage CRUD Operations
+        function getRecords() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                return raw ? JSON.parse(raw) : [];
+            } catch (err) {
+                console.error('Error reading localStorage:', err);
+                return [];
+            }
+        }
+
+        function saveRecord(record) {
+            try {
+                const records = getRecords();
+                records.unshift(record);
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+                updateLogBadge();
+            } catch (err) {
+                console.error('Error saving to localStorage:', err);
+            }
+        }
+
+        function deleteRecord(id) {
+            try {
+                const updated = getRecords().filter(r => r.id !== id);
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+                updateLogBadge();
+                renderDropoffLogs();
+                showToast('Record removed from your drop-off log.');
+            } catch (err) {
+                console.error('Error deleting record:', err);
+            }
+        }
+
+        function viewSavedReceipt(id) {
+            const record = getRecords().find(r => r.id === id);
+            if (record) {
+                displayReceipt(record);
+                switchTab('register');
+            }
+        }
+
+        function updateLogBadge() {
+            const count = getRecords().length;
+            document.getElementById('log-count-badge').textContent = count;
+        }
+
+        // Render Logs List
+        function renderDropoffLogs() {
+            const query = document.getElementById('log-search').value.toLowerCase().trim();
+            const allRecords = getRecords();
+            const listEl = document.getElementById('logs-list');
+            const emptyEl = document.getElementById('logs-empty');
+
+            const filtered = allRecords.filter(r => {
+                return (
+                    r.id.toLowerCase().includes(query) ||
+                    r.fullName.toLowerCase().includes(query) ||
+                    r.mobileNumber.includes(query) ||
+                    r.itemDescription.toLowerCase().includes(query) ||
+                    r.categories.some(c => c.toLowerCase().includes(query))
+                );
+            });
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+            listEl.innerHTML = filtered.map(record => `
+                <div class="p-5 rounded-2xl border border-stone-200 bg-stone-50/60 hover:bg-white hover:shadow-md transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="space-y-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-900 text-white">
+                                ${escapeHTML(record.id)}
+                            </span>
+                            <span class="text-sm font-bold text-stone-900">${escapeHTML(record.fullName)}</span>
+                            <span class="text-xs text-stone-500 font-mono">&bull; ${escapeHTML(record.mobileNumber)}</span>
+                            <span class="text-xs text-stone-400">&bull; ${escapeHTML(record.timestamp)}</span>
+                        </div>
+
+                        <p class="text-sm text-stone-700 line-clamp-2">${escapeHTML(record.itemDescription)}</p>
+
+                        <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                            ${record.categories.map(cat => `
+                                <span class="text-xs font-medium px-2 py-0.5 rounded-md bg-emerald-100/80 text-emerald-900">
+                                    ${escapeHTML(cat)}
+                                </span>
+                            `).join('')}
+                            <span class="text-xs text-stone-500 ml-1">(${escapeHTML(record.itemQuantity)})</span>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
+                        <button onclick="viewSavedReceipt('${record.id}')" title="View Pass"
+                            class="px-3.5 py-2 bg-white hover:bg-emerald-50 text-emerald-800 border border-stone-200 hover:border-emerald-300 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors">
+                            <i data-lucide="ticket" class="w-3.5 h-3.5"></i>
+                            <span>View Pass</span>
+                        </button>
+                        <button onclick="deleteRecord('${record.id}')" title="Delete Record"
+                            class="p-2 bg-white hover:bg-rose-50 text-stone-400 hover:text-rose-600 border border-stone-200 hover:border-rose-200 rounded-xl transition-colors">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            lucide.createIcons();
+        }
+
+        // Prevent XSS when rendering user inputs
+        function escapeHTML(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>
